@@ -1,0 +1,159 @@
+src/url-policy.ts
+  s_69ae222327c32c::t_368b3403c1f96a 27-29,32,36,40,44
+  s_69ae222327c32c::t_75f507e5df0439 20-22
+  s_69ae222327c32c::t_12ac3c283b7074 23-26
+  s_69ae222327c32c::t_0521a565155c0c 17-19
+  s_69ae222327c32c::t_d90b150bd75800 30-31
+  s_69ae222327c32c::t_cef7257e6abc4e 33-35
+  s_69ae222327c32c::t_cf9b956e8bfac2 37-39
+  s_69ae222327c32c::t_9652fafc8085eb 41-43
+  s_69ae222327c32c::t_24ba191052a2af 45-47
+src/invocation.ts
+  s_69ae222327c32c::t_1c4a29f1adacde 12,14-20,52
+  s_69ae222327c32c::t_98b82a7da1edca 42,44-47
+  s_4d5e7bda028d98::t_926fc41bc10b95 2-11,21-41,43,48-51
+  s_69ae222327c32c::t_eced1a2634ba39 1
+  s_69ae222327c32c::t_51561a2d094ea0 13
+tests/launch-policy.test.ts
+  s_69ae222327c32c::t_6b52bbe389399a 13-31
+  s_69ae222327c32c::t_eced1a2634ba39 1-12,32-33
+SECURITY.md
+  s_69ae222327c32c::t_7f629b17bf6d5c 9-11
+  s_69ae222327c32c::t_ab0b771ed09046 1-8,12-17
+tests/url-policy.test.ts
+  s_69ae222327c32c::t_9e4416ef890e26 8
+  s_69ae222327c32c::t_130816b8eb30ec 37-42
+  s_69ae222327c32c::t_eced1a2634ba39 43
+  s_69ae222327c32c::t_2f47b343d41736 12
+  s_69ae222327c32c::t_5461991fdb9de7 10
+  s_69ae222327c32c::t_0b6d461fbaf38a 24
+  s_69ae222327c32c::t_3719e73e01adb4 25
+  s_69ae222327c32c::t_2336ca2f101568 7,9,11,13-17,26-36
+  s_69ae222327c32c::t_623e43ee8a87de 18-23
+  s_69ae222327c32c::t_ac9cf9f1d1c79b 44-46,50
+  s_69ae222327c32c::t_72904a9e50b09d 4-6
+  s_69ae222327c32c::t_e64c1ec991d14d 1-3
+  s_69ae222327c32c::t_dbb12f422608aa 47-49
+  s_69ae222327c32c::t_a4b6cf0e1d12b0 51
+package-lock.json
+  s_69ae222327c32c::t_a18a68627e0443 1-2417
+tsconfig.json
+  s_69ae222327c32c::t_1744b18ee9a251 1-16
+README.md
+  s_69ae222327c32c::t_ab0b771ed09046 1-26,28-49,51-61,63-89
+  s_69ae222327c32c::t_d530a9e4b8a187 27,50
+  s_69ae222327c32c::t_7f629b17bf6d5c 62
+docs/acceptance-tests.md
+  s_69ae222327c32c::t_98b82a7da1edca 28
+  s_69ae222327c32c::t_d530a9e4b8a187 29
+  s_69ae222327c32c::t_bb24f217ee1d02 2,4-6
+  s_69ae222327c32c::t_ab0b771ed09046 1,3,7-27,30-39
+vitest.config.ts
+  s_69ae222327c32c::t_ee3a5f2242f1bb 1-8
+tests/download-policy.test.ts
+  s_69ae222327c32c::t_23292f5d2b316b 2-5,7,20,22,24-28,30-33,51-53,62,65-68
+  s_69ae222327c32c::t_d60720308ff320 1,8-14,16-19,54-61,69-70
+  s_69ae222327c32c::t_1a6bb0af83f3b9 15
+  s_69ae222327c32c::t_bf86a2d768e211 63-64
+  s_69ae222327c32c::t_07e1e0d5499b98 6,34-50
+  s_69ae222327c32c::t_7f629b17bf6d5c 21,23,29
+src/permission-policy.ts
+  s_69ae222327c32c::t_7f629b17bf6d5c 19-20,22,24-29,31-35
+  s_69ae222327c32c::t_98b82a7da1edca 21,23,30
+  s_69ae222327c32c::t_eced1a2634ba39 1-18
+src/navigation-handlers.ts
+  s_69ae222327c32c::t_98b82a7da1edca 4-9,26-30,33-35,67,72-73
+  s_69ae222327c32c::t_d530a9e4b8a187 12,76
+  s_69ae222327c32c::t_7f629b17bf6d5c 1-3,10-11,13-25,31-32,36-66,68-71,74-75,77-82
+src/main.ts
+  s_69ae222327c32c::t_1c4a29f1adacde 28
+  s_69ae222327c32c::t_222c4ead1c86fc 110
+  s_69ae222327c32c::t_b5e0bcc867e852 32,34-35,37-40,136,164
+  s_69ae222327c32c::t_7f629b17bf6d5c 9-10,22,44-49,69-93,100-101,159,169,173-179,190,203,207,210-212
+  s_69ae222327c32c::t_d06df3ea48af2a 129-132,141-145,213,217-221
+  s_69ae222327c32c::t_d530a9e4b8a187 2,18-19,33,36,50-68,170-172,209
+  s_69ae222327c32c::t_6b52bbe389399a 148
+  s_69ae222327c32c::t_2638e4c9361f8a 27
+  s_4d5e7bda028d98::t_cae9ce39aa2dbf 1,11-17,20-21,23-26,30-31,41,43,95-96,98-99,102-105,107,127,133-135,140,146-147,149-155,157-158,161-163,165-166,168,181-185,191-192,194-202,204-206,208,214-216
+  s_69ae222327c32c::t_d60720308ff320 29,42,94,106,108,113-116,121-126,160,167,180,186-188,222
+  s_69ae222327c32c::t_98b82a7da1edca 137,156
+  s_69ae222327c32c::t_eced1a2634ba39 7-8,97,128,189,193
+  s_69ae222327c32c::t_23292f5d2b316b 3-4,6,109,112,117-120
+  s_69ae222327c32c::t_07e1e0d5499b98 5,111
+  s_69ae222327c32c::t_5c645f82a55205 138-139
+.github/workflows/ci.yml
+  s_69ae222327c32c::t_b5e4199d1e3c4b 17,20
+  s_69ae222327c32c::t_7f629b17bf6d5c 25-30
+  s_69ae222327c32c::t_600a4b100d73c6 1-16,18-19,21-24,31-50
+packaging/missive-linux.desktop
+  s_69ae222327c32c::t_ab0b771ed09046 5-6
+  s_69ae222327c32c::t_babd41af1efdd5 1-3,8-14
+  s_69ae222327c32c::t_7f629b17bf6d5c 4,7
+scripts/verify-package.mjs
+  s_69ae222327c32c::t_d530a9e4b8a187 1-34
+tests/invocation.test.ts
+  s_69ae222327c32c::t_eced1a2634ba39 67
+  s_69ae222327c32c::t_51561a2d094ea0 7,21
+  s_4d5e7bda028d98::t_487e9c86319c4f 1,44-48,50-52,54,57,68
+  s_69ae222327c32c::t_1c4a29f1adacde 2-6,8-12,43,70
+  s_69ae222327c32c::t_ae103cdd88704a 13-20,22-42,53,55
+  s_69ae222327c32c::t_2336ca2f101568 49,56,59,62-66,69
+  s_69ae222327c32c::t_98b82a7da1edca 58,60-61
+assets/missive-linux.svg
+  s_69ae222327c32c::t_f819bbd4505056 10
+  s_69ae222327c32c::t_ab0b771ed09046 3-9
+  s_69ae222327c32c::t_4c841839b11bed 1-2
+CONTRIBUTING.md
+  s_69ae222327c32c::t_ab0b771ed09046 1-30
+src/download-policy.ts
+  s_69ae222327c32c::t_d60720308ff320 1-4,7-11,37-41,43-45,56
+  s_69ae222327c32c::t_7f629b17bf6d5c 16-17,57
+  s_69ae222327c32c::t_1a6bb0af83f3b9 5-6
+  s_69ae222327c32c::t_23292f5d2b316b 12-15,18-22,42,46-55
+  s_69ae222327c32c::t_07e1e0d5499b98 23-36
+.gitignore
+  s_69ae222327c32c::t_ab0b771ed09046 5-10
+  s_69ae222327c32c::t_4d8ba75ad44a55 2-4
+  s_69ae222327c32c::t_af5a7d438bb20f 1
+src/launch-policy.ts
+  s_69ae222327c32c::t_eced1a2634ba39 1-13
+LICENSE
+  s_69ae222327c32c::t_ab0b771ed09046 1-21
+tests/permission-policy.test.ts
+  s_69ae222327c32c::t_eced1a2634ba39 3,5-16,66-83
+  s_69ae222327c32c::t_98b82a7da1edca 33-42,49,55,57-65
+  s_69ae222327c32c::t_6b52bbe389399a 1-2,4,17-32,43-48,50-54,56
+package.json
+  s_4d5e7bda028d98::t_5a7e21a9314da5 1-3,47-53
+  s_69ae222327c32c::t_600a4b100d73c6 4-38
+  s_69ae222327c32c::t_d530a9e4b8a187 39-46
+tests/navigation-handlers.test.ts
+  s_69ae222327c32c::t_6b52bbe389399a 1-4,10-11,13-18,20-34,36,38-53,55-56,58-59,61,63-71,73-76,123-129,131-136,138-145
+  s_69ae222327c32c::t_98b82a7da1edca 5-9,12,19,78-82,84-88,90-95,97-103,105-108,110,112-121,137
+  s_69ae222327c32c::t_d530a9e4b8a187 35,37,54,60,62,72,77,83,89,96,104,109,111,122,130
+  s_69ae222327c32c::t_e007a56d7b41a5 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.19",
+  "base_commit_sha": "b01aafc10c9492a3062455f28817dcdf20994cb2",
+  "prompts": {},
+  "sessions": {
+    "s_4d5e7bda028d98": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_042977e60ffekVDo2zN50gqynf",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Ryan Swift <ryan@mlh.io>"
+    },
+    "s_69ae222327c32c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_08e6d638cffeOOWvWDd7bwCc2s",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Ryan Swift <ryan@mlh.io>"
+    }
+  }
+}
