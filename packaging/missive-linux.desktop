@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Missive Desktop for Linux (Unofficial)
+GenericName=Unofficial Missive wrapper
+Comment=Unofficial Linux desktop wrapper for the Missive web application
+Exec=/usr/bin/missive-linux %u
+Icon=missive-linux
+Terminal=false
+Categories=Network;Email;Chat;
+StartupNotify=true
+StartupWMClass=missive-linux
+MimeType=x-scheme-handler/missive;
+X-GNOME-UsesNotifications=true

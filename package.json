@@ -1,0 +1,53 @@
+{
+  "name": "missive-linux",
+  "version": "0.1.0",
+  "description": "Unofficial experimental Electron desktop wrapper for Missive on Linux",
+  "private": true,
+  "license": "MIT",
+  "author": "Ryan Swift",
+  "homepage": "https://github.com/thisisryanswift/missive-linux#readme",
+  "bugs": {
+    "url": "https://github.com/thisisryanswift/missive-linux/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thisisryanswift/missive-linux.git"
+  },
+  "keywords": [
+    "electron",
+    "fedora",
+    "kde",
+    "linux",
+    "missive",
+    "wayland"
+  ],
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=11"
+  },
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "packageManager": "npm@11.13.0",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "desktop:validate": "desktop-file-validate packaging/missive-linux.desktop",
+    "package:verify": "node scripts/verify-package.mjs",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "package:dir": "npm run build && electron-packager . 'Missive Desktop for Linux (Unofficial)' --platform=linux --arch=x64 --out=dist/package --overwrite --executable-name=missive-linux --ignore='^/(\\.github|coverage|docs|node_modules|packaging|scripts|src|tests)(/|$)' --ignore='^/(\\.env(?:\\..*)?|\\.gitignore|.*\\.log|.*\\.rpm|.*\\.core|CONTRIBUTING\\.md|README\\.md|SECURITY\\.md|core(?:\\..*)?|package-lock\\.json|tsconfig\\.json|vitest\\.config\\.ts)$' && npm run package:verify"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.2.0",
+    "@electron/packager": "20.0.2",
+    "@types/node": "26.1.1",
+    "electron": "43.1.0",
+    "typescript": "7.0.2",
+    "vitest": "4.1.10"
+  }
+}
