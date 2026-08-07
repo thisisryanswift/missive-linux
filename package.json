@@ -47,7 +47,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "package:dir": "umask 022 && npm run build && electron-builder --dir --linux --x64 && npm run package:verify",
-    "package:rpm": "umask 022 && npm run build && electron-builder --linux rpm --x64"
+    "package:rpm": "umask 022 && npm run build && electron-builder --linux rpm --x64 --publish never"
   },
   "devDependencies": {
     "@electron/asar": "4.2.0",
