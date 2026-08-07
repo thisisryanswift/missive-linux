@@ -1,0 +1,19 @@
+package-lock.json
+  s_5e48f5b6d8c6a2::t_61735575eb2836 365-403,2213-2221,2553-2565,2593-2739,3973-3986,4358-4387,4582-4653,4966-4980
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "ced838b12b094c061ac94e67881ab2ef70b0ba7b",
+  "prompts": {},
+  "sessions": {
+    "s_5e48f5b6d8c6a2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_028ee44a8ffeqIokyiFbS0zS5L",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Ryan Swift <git@thisisryanswift.com>"
+    }
+  }
+}
