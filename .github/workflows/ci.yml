@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
@@ -19,7 +19,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 22.12.0
           cache: npm
 
       - name: Install pinned npm
@@ -28,13 +28,13 @@ jobs:
       - name: Print tool versions
         run: node --version && npm --version
 
-      - name: Install desktop validation tools
-        run: sudo apt-get update && sudo apt-get install --yes desktop-file-utils
+      - name: Install desktop and RPM tools
+        run: sudo apt-get update && sudo apt-get install --yes cpio desktop-file-utils rpm xz-utils
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit dependencies
+      - name: Audit all dependencies
         run: npm audit --audit-level=high
 
       - name: Typecheck
@@ -48,3 +48,25 @@ jobs:
 
       - name: Build packaged directory
         run: npm run package:dir
+
+      - name: Build RPM
+        run: npm run package:rpm
+
+      - name: Verify RPM
+        run: npm run rpm:verify
+
+      - name: Generate release checksum
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: dist/package
+        run: sha256sum missive-linux-*.rpm > SHA256SUMS
+
+      - name: Retain verified release artifact
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: missive-linux-${{ github.ref_name }}-${{ github.sha }}
+          path: |
+            dist/package/missive-linux-*.rpm
+            dist/package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

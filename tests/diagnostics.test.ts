@@ -1,0 +1,221 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  initializeDiagnostics,
+  normalizeChildProcessType,
+  normalizeRendererReason,
+} from "../src/diagnostics.js";
+
+function fakeBackend() {
+  const messages: string[] = [];
+  const transport = Object.assign(() => {}, { level: "info" as string | false });
+  const consoleTransport = Object.assign(() => {}, {
+    level: "info" as string | false,
+    writeFn: () => {},
+  });
+  const backend = {
+    processInternalErrorFn: (_error: unknown) => {},
+    transports: {
+      console: consoleTransport,
+      file: Object.assign(() => {}, transport),
+      ipc: Object.assign(() => {}, transport),
+      remote: Object.assign(() => {}, transport),
+    },
+    info: (_message: string) => {},
+  };
+  backend.info = (message: string) => {
+    messages.push(message);
+    for (const candidate of Object.values(backend.transports)) {
+      if (typeof candidate !== "function" || candidate.level === false) continue;
+      try {
+        candidate({ data: [message] });
+      } catch (error) {
+        backend.processInternalErrorFn(error);
+      }
+    }
+  };
+  return { messages, backend };
+}
+
+const temporaryDirectories: string[] = [];
+
+function temporaryDirectory(): string {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "missive-linux-diagnostics-"));
+  temporaryDirectories.push(directory);
+  return directory;
+}
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) {
+    fs.rmSync(directory, { force: true, recursive: true });
+  }
+});
+
+describe("initializeDiagnostics", () => {
+  it("writes only a typed event with sanitized runtime versions", () => {
+    const { backend, messages } = fakeBackend();
+    const logs = path.join(temporaryDirectory(), "logs");
+    const diagnostics = initializeDiagnostics(logs, backend);
+
+    diagnostics.record("app_start", {
+      app_version: "https://canary.example/private?token=secret", // pragma: allowlist secret
+      electron_version: "43.1.0",
+      chromium_version: "canary/message text",
+      platform: "linux",
+      kernel: "7.0.13-200.fc44.x86_64",
+      architecture: "x64",
+    });
+
+    expect(messages).toHaveLength(1);
+    const record = JSON.parse(messages[0] ?? "") as Record<string, unknown>;
+    expect(record).toMatchObject({
+      event: "app_start",
+      app_version: "unknown",
+      electron_version: "43.1.0",
+      chromium_version: "unknown",
+      platform: "linux",
+      kernel: "7.0.13-200.fc44.x86_64",
+      architecture: "x64",
+    });
+    expect(messages[0]).not.toContain("canary");
+    expect(messages[0]).not.toContain("secret");
+  });
+
+  it("rejects unknown fields and event names at runtime", () => {
+    const { backend, messages } = fakeBackend();
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+    const unsafeRecord = diagnostics.record as (event: string, fields: unknown) => void;
+
+    unsafeRecord("window", { action: "show", token: "canary-secret" });
+    unsafeRecord("arbitrary", { message: "canary-secret" });
+
+    expect(messages).toEqual([]);
+  });
+
+  it("serializes every approved event shape and maps arbitrary enums to unknown", () => {
+    const { backend, messages } = fakeBackend();
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+    const record = diagnostics.record as (event: string, fields: unknown) => void;
+    const events: Array<[string, unknown]> = [
+      ["app_stop", { reason: "quit" }],
+      ["launch", { mode: "hidden", packaged: true }],
+      ["second_instance", { action: "show" }],
+      ["window", { action: "hide" }],
+      ["navigation", { kind: "attachment-external", outcome: "opened" }],
+      ["load_failure", { error_code: -105, kind: "internal" }],
+      ["renderer_status", { status: "gone", reason: "crashed", exit_code: 9 }],
+      ["child_process_gone", { type: "gpu", reason: "oom", exit_code: 1 }],
+      ["download", { outcome: "completed" }],
+      ["main_failure", { source: "https://canary.example/private" }],
+    ];
+
+    for (const [event, fields] of events) record(event, fields);
+
+    expect(messages.map((message) => JSON.parse(message).event)).toEqual(events.map(([event]) => event));
+    expect(JSON.parse(messages.at(-1) ?? "")).toMatchObject({
+      event: "main_failure",
+      source: "unknown",
+    });
+    expect(messages.join("\n")).not.toContain("canary");
+  });
+
+  it("maps undocumented process values to unknown", () => {
+    expect(normalizeRendererReason("crashed")).toBe("crashed");
+    expect(normalizeRendererReason("memory-eviction")).toBe("memory-eviction");
+    expect(normalizeRendererReason("https://canary.example/")).toBe("unknown");
+    expect(normalizeChildProcessType("GPU")).toBe("gpu");
+    expect(normalizeChildProcessType("private helper")).toBe("unknown");
+  });
+
+  it("creates private files, rotates before the size limit, and removes stale archives", () => {
+    const { backend } = fakeBackend();
+    const logs = path.join(temporaryDirectory(), "logs");
+    fs.mkdirSync(logs);
+    fs.writeFileSync(path.join(logs, "main.log"), "x".repeat(1_048_500), { mode: 0o666 });
+    fs.writeFileSync(path.join(logs, "main.old.log"), "old", { mode: 0o666 });
+    fs.writeFileSync(path.join(logs, "main.log.1"), "stale");
+
+    const diagnostics = initializeDiagnostics(logs, backend);
+    diagnostics.record("window", { action: "show" });
+
+    expect(fs.statSync(logs).mode & 0o777).toBe(0o700);
+    expect(fs.statSync(path.join(logs, "main.log")).mode & 0o777).toBe(0o600);
+    expect(fs.statSync(path.join(logs, "main.old.log")).mode & 0o777).toBe(0o600);
+    expect(fs.existsSync(path.join(logs, "main.log.1"))).toBe(false);
+    expect(fs.statSync(path.join(logs, "main.log")).size).toBeLessThanOrEqual(1_048_576);
+    expect(fs.statSync(path.join(logs, "main.old.log")).size).toBeLessThanOrEqual(1_048_576);
+    expect(fs.readFileSync(path.join(logs, "main.log"), "utf8")).toContain('"event":"window"');
+  });
+
+  it("bounds oversized files during initialization", () => {
+    const { backend } = fakeBackend();
+    const logs = path.join(temporaryDirectory(), "logs");
+    fs.mkdirSync(logs);
+    fs.writeFileSync(path.join(logs, "main.log"), "x".repeat(1_048_600));
+    fs.writeFileSync(path.join(logs, "main.old.log"), "x".repeat(1_048_600));
+
+    initializeDiagnostics(logs, backend);
+
+    expect(fs.statSync(path.join(logs, "main.log")).size).toBe(1_048_576);
+    expect(fs.statSync(path.join(logs, "main.old.log")).size).toBe(1_048_576);
+  });
+
+  it("disables diagnostics when rotation fails without growing the active log", () => {
+    const { backend } = fakeBackend();
+    const logs = path.join(temporaryDirectory(), "logs");
+    fs.mkdirSync(logs);
+    const mainLog = path.join(logs, "main.log");
+    fs.writeFileSync(mainLog, "x".repeat(1_048_550));
+    const diagnostics = initializeDiagnostics(logs, backend);
+
+    const rename = vi.spyOn(fs, "renameSync").mockImplementationOnce(() => {
+      throw new Error("canary-secret"); // pragma: allowlist secret
+    });
+    diagnostics.record("window", { action: "show" });
+    rename.mockRestore();
+    diagnostics.record("window", { action: "hide" });
+
+    expect(fs.statSync(mainLog).size).toBe(1_048_550);
+  });
+
+  it("falls back to a no-op logger when initialization fails", () => {
+    const { backend, messages } = fakeBackend();
+    const parent = temporaryDirectory();
+    const file = path.join(parent, "not-a-directory");
+    fs.writeFileSync(file, "occupied");
+
+    const diagnostics = initializeDiagnostics(path.join(file, "logs"), backend);
+    diagnostics.record("window", { action: "show" });
+
+    expect(messages).toEqual([]);
+  });
+
+  it("disables subsequent writes after a backend failure", () => {
+    const { backend, messages } = fakeBackend();
+    let calls = 0;
+    backend.info = () => {
+      calls += 1;
+      throw new Error("canary-secret"); // pragma: allowlist secret
+    };
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+
+    diagnostics.record("window", { action: "show" });
+    diagnostics.record("window", { action: "hide" });
+
+    expect(calls).toBe(1);
+    expect(messages).toEqual([]);
+  });
+
+  it("suppresses electron-log internal and console errors without serializing them", () => {
+    const { backend, messages } = fakeBackend();
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+
+    backend.processInternalErrorFn(new Error("canary-secret")); // pragma: allowlist secret
+    backend.transports.console.writeFn({ data: ["canary-secret"] }); // pragma: allowlist secret
+    diagnostics.record("window", { action: "show" });
+
+    expect(messages).toEqual([]);
+  });
+});

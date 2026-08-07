@@ -1,10 +1,15 @@
 {
   "name": "missive-linux",
+  "productName": "Missive Linux Unofficial",
+  "desktopName": "missive-linux.desktop",
   "version": "0.1.0",
   "description": "Unofficial experimental Electron desktop wrapper for Missive on Linux",
   "private": true,
   "license": "MIT",
-  "author": "Ryan Swift",
+  "author": {
+    "name": "Ryan Swift",
+    "email": "thisisryanswift@users.noreply.github.com"
+  },
   "homepage": "https://github.com/thisisryanswift/missive-linux#readme",
   "bugs": {
     "url": "https://github.com/thisisryanswift/missive-linux/issues"
@@ -34,20 +39,87 @@
   "packageManager": "npm@11.13.0",
   "main": "dist/main.js",
   "scripts": {
-    "build": "rm -rf dist && tsc",
+    "build": "umask 022 && rm -rf dist && tsc",
     "desktop:validate": "desktop-file-validate packaging/missive-linux.desktop",
     "package:verify": "node scripts/verify-package.mjs",
-    "start": "npm run build && electron .",
+    "rpm:verify": "node scripts/verify-rpm.mjs",
+    "start": "umask 022 && npm run build && electron .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "package:dir": "npm run build && electron-packager . 'Missive Desktop for Linux (Unofficial)' --platform=linux --arch=x64 --out=dist/package --overwrite --executable-name=missive-linux --ignore='^/(\\.github|coverage|docs|node_modules|packaging|scripts|src|tests)(/|$)' --ignore='^/(\\.env(?:\\..*)?|\\.gitignore|.*\\.log|.*\\.rpm|.*\\.core|CONTRIBUTING\\.md|README\\.md|SECURITY\\.md|core(?:\\..*)?|package-lock\\.json|tsconfig\\.json|vitest\\.config\\.ts)$' && npm run package:verify"
+    "package:dir": "umask 022 && npm run build && electron-builder --dir --linux --x64 && npm run package:verify",
+    "package:rpm": "umask 022 && npm run build && electron-builder --linux rpm --x64"
   },
   "devDependencies": {
     "@electron/asar": "4.2.0",
-    "@electron/packager": "20.0.2",
     "@types/node": "26.1.1",
     "electron": "43.1.0",
+    "electron-builder": "26.15.3",
     "typescript": "7.0.2",
     "vitest": "4.1.10"
+  },
+  "dependencies": {
+    "electron-log": "5.4.4"
+  },
+  "overrides": {
+    "fast-uri": "3.1.5",
+    "js-yaml": "4.3.1"
+  },
+  "build": {
+    "appId": "io.github.thisisryanswift.missive-linux",
+    "asar": true,
+    "artifactName": "missive-linux-${version}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist/package"
+    },
+    "files": [
+      "dist/**/*.js",
+      "assets/missive-linux.png",
+      "assets/missive-linux.svg",
+      "package.json",
+      "LICENSE"
+    ],
+    "linux": {
+      "target": [
+        "rpm"
+      ],
+      "executableName": "missive-linux",
+      "icon": "build/icons",
+      "category": "Network;Email;Chat;",
+      "maintainer": "Ryan Swift <thisisryanswift@users.noreply.github.com>",
+      "synopsis": "Unofficial Missive wrapper",
+      "description": "Unofficial Linux desktop wrapper for the Missive web application",
+      "mimeTypes": [
+        "x-scheme-handler/missive"
+      ],
+      "executableArgs": [
+        "%U"
+      ],
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "Missive Desktop for Linux (Unofficial)",
+          "GenericName": "Unofficial Missive wrapper",
+          "Comment": "Unofficial Linux desktop wrapper for the Missive web application",
+          "Icon": "missive-linux",
+          "Terminal": "false",
+          "Categories": "Network;Email;Chat;",
+          "StartupNotify": "true",
+          "StartupWMClass": "missive-linux",
+          "MimeType": "x-scheme-handler/missive;",
+          "X-GNOME-UsesNotifications": "true"
+        }
+      }
+    },
+    "rpm": {
+      "packageName": "missive-linux",
+      "maintainer": "Ryan Swift <thisisryanswift@users.noreply.github.com>",
+      "afterInstall": "build/after-install.sh",
+      "afterRemove": "build/after-remove.sh",
+      "fpm": [
+        "--before-install=build/before-install.sh",
+        "build/missive-linux=/usr/bin/missive-linux"
+      ]
+    }
   }
 }

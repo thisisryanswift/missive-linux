@@ -20,10 +20,12 @@ npm run typecheck
 npm test
 npm run build
 npm run package:dir
+npm run package:rpm
+npm run rpm:verify
 desktop-file-validate packaging/missive-linux.desktop
 ```
 
-Runtime changes should also be tested on Fedora KDE Plasma Wayland. Explain any additional platform testing in the pull request.
+Runtime changes should also be tested on Fedora KDE Plasma Wayland. Verify that the running executable belongs to the RPM before accepting desktop identity or icon results. Explain any additional platform testing in the pull request.
 
 ## Scope
 

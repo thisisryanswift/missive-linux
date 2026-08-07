@@ -1,4 +1,8 @@
 import type { WebContents } from "electron";
+import type {
+  NavigationDiagnosticKind,
+  NavigationDiagnosticOutcome,
+} from "./diagnostics.js";
 import { classifyUrl } from "./url-policy.js";
 
 const USER_GESTURE_WINDOW_MS = 750;
@@ -9,12 +13,23 @@ const EXTERNAL_POPUP_DISPOSITIONS = new Set([
 ]);
 
 type NavigationDependencies = {
-  confirmExternal: (url: string) => void;
-  log: (message: string) => void;
+  openExternal: (url: string) => void;
+  recordNavigation: (kind: NavigationDiagnosticKind, outcome: NavigationDiagnosticOutcome) => void;
   recover: () => void;
   routeInternal: (url: string) => void;
   now?: () => number;
 };
+
+function diagnosticKind(action: ReturnType<typeof classifyUrl>["action"]): NavigationDiagnosticKind {
+  switch (action) {
+    case "missive-internal":
+    case "ordinary-external":
+    case "attachment-external":
+      return action === "missive-internal" ? "internal" : action;
+    default:
+      return "denied";
+  }
+}
 
 export function configureNavigationHandlers(
   webContents: WebContents,
@@ -41,7 +56,7 @@ export function configureNavigationHandlers(
   webContents.on("will-frame-navigate", (event) => {
     if (event.isMainFrame || classifyUrl(event.url).action === "missive-internal") return;
     event.preventDefault();
-    dependencies.log("[navigation] blocked untrusted subframe");
+    dependencies.recordNavigation(diagnosticKind(classifyUrl(event.url).action), "blocked");
   });
 
   webContents.on("will-navigate", (event) => {
@@ -49,18 +64,20 @@ export function configureNavigationHandlers(
     if (decision.action === "missive-internal") return;
 
     event.preventDefault();
-    dependencies.log(`[navigation] blocked navigation: ${decision.action}`);
+    dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
   });
 
   webContents.on("will-redirect", (event) => {
-    if (classifyUrl(event.url).action === "missive-internal") return;
+    const decision = classifyUrl(event.url);
+    if (decision.action === "missive-internal") return;
     event.preventDefault();
-    dependencies.log("[navigation] blocked external redirect");
+    dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
   });
 
   webContents.on("did-navigate", (_event, url) => {
-    if (classifyUrl(url).action === "missive-internal") return;
-    dependencies.log("[navigation] recovering unexpected final origin");
+    const decision = classifyUrl(url);
+    if (decision.action === "missive-internal") return;
+    dependencies.recordNavigation(diagnosticKind(decision.action), "failed");
     dependencies.recover();
   });
 
@@ -73,9 +90,9 @@ export function configureNavigationHandlers(
       && consumeUserGesture()
       && (decision.action === "attachment-external" || decision.action === "ordinary-external")
     ) {
-      dependencies.confirmExternal(decision.url);
+      dependencies.openExternal(decision.url);
     } else {
-      dependencies.log(`[window-open] blocked: ${decision.action}`);
+      dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
     }
     return { action: "deny" };
   });

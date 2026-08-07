@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-Until the first release, only the latest commit on `main` is considered for security fixes. This experimental project does not yet provide release support guarantees.
+Security fixes target the latest `v0.1.x` prerelease and the latest commit on `main`. This experimental project does not provide long-term release support guarantees.
 
 ## Reporting A Vulnerability
 
-Please use GitHub's private vulnerability reporting feature for this repository. Publication is blocked until that feature is enabled. If private reporting is unexpectedly unavailable, open a public issue requesting a private contact channel without including vulnerability details.
+Please use GitHub's private vulnerability reporting feature for this repository. If private reporting is unexpectedly unavailable, open a public issue requesting a private contact channel without including vulnerability details.
 
 Do not include credentials, session data, private messages, complete URLs containing tokens, or other sensitive Missive data in a public issue.
 
