@@ -1,0 +1,21 @@
+scripts/verify-rpm.mjs
+  s_5e48f5b6d8c6a2::t_cfb7fbcb3037a6 47-50,106,132-137,153-154,156-161,163
+  s_5e48f5b6d8c6a2::t_72f4a5e33c36e9 155
+  s_5e48f5b6d8c6a2::t_03ec0ced674888 162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "80bfb46e766a6655a4399338d5e74b9cb520e9a2",
+  "prompts": {},
+  "sessions": {
+    "s_5e48f5b6d8c6a2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_028ee44a8ffeqIokyiFbS0zS5L",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Ryan Swift <git@thisisryanswift.com>"
+    }
+  }
+}
