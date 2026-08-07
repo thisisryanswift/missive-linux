@@ -1,0 +1,19 @@
+package.json
+  s_5e48f5b6d8c6a2::t_122fc38f8f12fb 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "9ef8487467b0b5bb09e503bd5595e33a3b3b976c",
+  "prompts": {},
+  "sessions": {
+    "s_5e48f5b6d8c6a2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_028ee44a8ffeqIokyiFbS0zS5L",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Ryan Swift <git@thisisryanswift.com>"
+    }
+  }
+}
