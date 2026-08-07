@@ -44,6 +44,10 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+function isBuildIdPath(packagedPath) {
+  return /^\/usr\/lib\/\.build-id(?:\/[0-9a-f]{2}(?:\/[0-9a-f]{38})?)?$/.test(packagedPath);
+}
+
 function extractFile(filename) {
   return new Promise((resolve, reject) => {
     const rpm2cpio = spawn("rpm2cpio", [rpmPath], { stdio: ["ignore", "pipe", "pipe"] });
@@ -99,6 +103,7 @@ for (const packagedPath of packagedPaths) {
   const allowed = packagedPath.startsWith(`${appRoot}/`)
     || packagedPath === "/usr/bin/missive-linux"
     || packagedPath === "/usr/share/applications/missive-linux.desktop"
+    || isBuildIdPath(packagedPath)
     || iconSizes.some((size) => packagedPath === `/usr/share/icons/hicolor/${size}x${size}/apps/missive-linux.png`);
   if (!allowed) fail(`Unexpected system path found in RPM: ${packagedPath}`);
   if (/(?:^|\/)(?:src|tests|docs|coverage)(?:\/|$)/.test(packagedPath)) {
@@ -124,6 +129,12 @@ const fileSizes = new Map(
       return [filename, Number(size)];
     }),
 );
+const fileLinks = new Map(
+  rpm("-qp", "--qf", "[%{FILENAMES}|%{FILELINKTOS}\\n]", rpmPath)
+    .trim()
+    .split("\n")
+    .map((line) => line.split("|")),
+);
 if (fileModes.get(`${appRoot}/missive-linux`) !== "-rwxr-xr-x") {
   fail("Packaged executable does not have mode 0755");
 }
@@ -137,6 +148,17 @@ for (const size of iconSizes) {
   const packagedIcon = `/usr/share/icons/hicolor/${size}x${size}/apps/missive-linux.png`;
   if (fileSizes.get(packagedIcon) !== fs.statSync(`build/icons/${size}x${size}.png`).size) {
     fail(`Packaged icon size does not match its source: ${size}x${size}`);
+  }
+}
+for (const buildIdPath of packagedPaths.filter(isBuildIdPath)) {
+  const mode = fileModes.get(buildIdPath) ?? "";
+  if (buildIdPath.split("/").length < 6) {
+    if (!mode.startsWith("d")) fail(`RPM build-id container is not a directory: ${buildIdPath}`);
+  } else {
+    const target = fileLinks.get(buildIdPath) ?? "";
+    if (!mode.startsWith("l") || !target.includes("/opt/Missive Linux Unofficial/")) {
+      fail(`RPM build-id link has an unexpected target: ${buildIdPath}`);
+    }
   }
 }
 
