@@ -192,6 +192,22 @@ describe("initializeDiagnostics", () => {
     expect(messages).toEqual([]);
   });
 
+  it("refuses symlinked log paths, including dangling ones", () => {
+    for (const filename of ["main.log", "main.old.log"]) {
+      const { backend, messages } = fakeBackend();
+      const parent = temporaryDirectory();
+      const logs = path.join(parent, "logs");
+      const target = path.join(parent, "target");
+      fs.mkdirSync(logs);
+      fs.symlinkSync(target, path.join(logs, filename));
+
+      initializeDiagnostics(logs, backend).record("window", { action: "show" });
+
+      expect(messages).toEqual([]);
+      expect(fs.existsSync(target)).toBe(false);
+    }
+  });
+
   it("disables subsequent writes after a backend failure", () => {
     const { backend, messages } = fakeBackend();
     let calls = 0;
