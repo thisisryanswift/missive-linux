@@ -220,9 +220,10 @@ export function initializeDiagnostics(logsDirectory: string, backend: LogBackend
       }
     }
     for (const filename of [mainLog, oldLog]) {
-      if (!fs.existsSync(filename)) continue;
-      if (!fs.lstatSync(filename).isFile()) throw new Error("Diagnostic path is not a regular file");
-      if (fs.statSync(filename).size > MAX_LOG_SIZE) fs.truncateSync(filename, MAX_LOG_SIZE);
+      const stats = fs.lstatSync(filename, { throwIfNoEntry: false });
+      if (!stats) continue;
+      if (!stats.isFile()) throw new Error("Diagnostic path is not a regular file");
+      if (stats.size > MAX_LOG_SIZE) fs.truncateSync(filename, MAX_LOG_SIZE);
       fs.chmodSync(filename, 0o600);
     }
 

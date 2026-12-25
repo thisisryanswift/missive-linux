@@ -22,7 +22,7 @@ Other distributions, desktop environments, display servers, and architectures ma
 - One persistent, sandboxed Missive renderer
 - Single-instance activation
 - Close-to-tray lifecycle with Show and Quit actions
-- Hidden startup mode
+- Hidden startup mode (`missive-linux --hidden`)
 - Exact-origin `missive://` deep-link routing
 - Direct browser opening for eligible user-clicked web links and attachment URLs
 - Native save dialogs with download source and filename validation
@@ -60,7 +60,8 @@ Requirements:
 
 - Node.js 22.12 or newer
 - npm 11
-- RPM build and inspection tools (`rpm`, `rpmbuild`, and `cpio`)
+- RPM build and inspection tools (`rpm`, `rpmbuild`, and `cpio`) and `desktop-file-validate`
+- `libxcrypt-compat` on Fedora; the RPM packager bundled with `electron-builder` needs `libcrypt.so.1`
 - Fedora KDE Wayland for reproducing the currently tested runtime environment
 
 ```bash

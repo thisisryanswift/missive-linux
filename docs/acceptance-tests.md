@@ -6,6 +6,7 @@ The current implementation has been tested on Fedora 44, KDE Plasma, Wayland, an
 
 - [x] TypeScript typecheck
 - [x] Invocation, URL, download, and filename policy tests
+- [x] Navigation, permission, and main-process lifecycle tests against a mocked Electron
 - [x] Exact-origin and hostname-suffix protections
 - [x] Sandboxed package-directory build without `--no-sandbox`
 - [x] Desktop-entry validation

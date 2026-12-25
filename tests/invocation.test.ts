@@ -13,7 +13,7 @@ describe("filterElectronRuntimeArgs", () => {
 
   it("preserves near matches for strict invocation validation", () => {
     const args = [
-      "--ozone-platform=x11",
+      "--ozone-platform=headless",
       "--ozone-platform",
       "--allow-file-access-from-files=true",
     ];
@@ -21,11 +21,13 @@ describe("filterElectronRuntimeArgs", () => {
     expect(parseInvocation(filterElectronRuntimeArgs(["--allow-file-access-from-files=true"])).ok).toBe(false);
   });
 
-  it("produces a valid secondary activation with Electron's Wayland switch", () => {
-    expect(parseInvocation(filterElectronRuntimeArgs(["--ozone-platform=wayland"]))).toEqual({
-      ok: true,
-      invocation: { mode: "normal" },
-    });
+  it("produces a valid secondary activation with Electron's display server switch", () => {
+    for (const platform of ["wayland", "x11"]) {
+      expect(parseInvocation(filterElectronRuntimeArgs([`--ozone-platform=${platform}`]))).toEqual({
+        ok: true,
+        invocation: { mode: "normal" },
+      });
+    }
   });
 
   it("retains a deep link regardless of Electron switch position", () => {

@@ -8,20 +8,23 @@ import {
   normalizeRendererReason,
 } from "../src/diagnostics.js";
 
+// The real module loads the electron package, which downloads its binary on first use.
+vi.mock("electron-log/main", () => ({ default: {} }));
+
 function fakeBackend() {
   const messages: string[] = [];
-  const transport = Object.assign(() => {}, { level: "info" as string | false });
-  const consoleTransport = Object.assign(() => {}, {
-    level: "info" as string | false,
-    writeFn: () => {},
+  type Message = { data: unknown[] };
+  const transport = () => Object.assign((_message: Message) => {}, { level: "info" as string | false });
+  const consoleTransport = Object.assign(transport(), {
+    writeFn: (_message: Message) => {},
   });
   const backend = {
     processInternalErrorFn: (_error: unknown) => {},
     transports: {
       console: consoleTransport,
-      file: Object.assign(() => {}, transport),
-      ipc: Object.assign(() => {}, transport),
-      remote: Object.assign(() => {}, transport),
+      file: transport(),
+      ipc: transport(),
+      remote: transport(),
     },
     info: (_message: string) => {},
   };
@@ -190,6 +193,22 @@ describe("initializeDiagnostics", () => {
     diagnostics.record("window", { action: "show" });
 
     expect(messages).toEqual([]);
+  });
+
+  it("refuses symlinked log paths, including dangling ones", () => {
+    for (const filename of ["main.log", "main.old.log"]) {
+      const { backend, messages } = fakeBackend();
+      const parent = temporaryDirectory();
+      const logs = path.join(parent, "logs");
+      const target = path.join(parent, "target");
+      fs.mkdirSync(logs);
+      fs.symlinkSync(target, path.join(logs, filename));
+
+      initializeDiagnostics(logs, backend).record("window", { action: "show" });
+
+      expect(messages).toEqual([]);
+      expect(fs.existsSync(target)).toBe(false);
+    }
   });
 
   it("disables subsequent writes after a backend failure", () => {
