@@ -26,15 +26,15 @@ let rendererReady = false;
 let showRequested = false;
 let stopRecorded = false;
 let diagnostics: Diagnostics = { record: () => {} };
-const pendingUrls: string[] = [];
+let pendingUrl: string | null = null;
 
 app.setName("Missive Desktop for Linux (Unofficial)");
 app.setDesktopName("missive-linux.desktop");
 app.setPath("userData", path.join(app.getPath("home"), ".config", "missive-linux"));
 
 function userArgs(argv: readonly string[]): string[] {
-  const args = argv.slice(app.isPackaged ? 1 : 2);
-  return filterElectronRuntimeArgs(args);
+  // Electron inserts its own switches ahead of the development app path.
+  return filterElectronRuntimeArgs(argv).slice(app.isPackaged ? 1 : 2);
 }
 
 function diagnosticKind(raw: string): NavigationDiagnosticKind {
@@ -82,7 +82,7 @@ async function routeUrl(raw: string): Promise<void> {
   const decision = classifyUrl(raw);
   if (decision.action === "missive-internal") {
     if (!rendererReady || !mainWindow) {
-      pendingUrls.push(decision.url);
+      pendingUrl = decision.url;
       return;
     }
     if (await loadMainUrl(decision.url)) {
@@ -92,23 +92,7 @@ async function routeUrl(raw: string): Promise<void> {
     return;
   }
 
-  if (decision.action === "attachment-external" || decision.action === "ordinary-external") {
-    openExternalSafely(decision.url);
-  } else {
-    diagnostics.record("navigation", { kind: "denied", outcome: "blocked" });
-  }
-}
-
-function handleInvocation(args: readonly string[], initial: boolean): boolean {
-  const result = parseLaunchInvocation(args);
-  if (!result.ok) {
-    diagnostics.record("navigation", { kind: "denied", outcome: "blocked" });
-    return false;
-  }
-
-  if (result.invocation.url) void routeUrl(result.invocation.url);
-  if (!initial || result.invocation.mode !== "hidden") showWindow();
-  return true;
+  diagnostics.record("navigation", { kind: diagnosticKind(raw), outcome: "blocked" });
 }
 
 function configureDownloads(window: BrowserWindow): void {
@@ -131,12 +115,8 @@ function configureDownloads(window: BrowserWindow): void {
   });
 }
 
-const initialArgs = userArgs(process.argv);
-const initialValidation = parseLaunchInvocation(initialArgs);
+const initialValidation = parseLaunchInvocation(userArgs(process.argv));
 if (!initialValidation.ok) {
-  diagnostics.record("navigation", { kind: "denied", outcome: "blocked" });
-  diagnostics.record("app_stop", { reason: "startup-failure" });
-  stopRecorded = true;
   app.exit(2);
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -161,18 +141,16 @@ if (!initialValidation.ok) {
   });
 
   app.on("second-instance", (_event, argv) => {
-    const args = userArgs(argv);
-    const invocation = parseLaunchInvocation(args);
-    if (!invocation.ok) {
+    const result = parseLaunchInvocation(userArgs(argv));
+    if (!result.ok) {
       diagnostics.record("second_instance", { action: "rejected" });
       showWindow();
       return;
     }
-    const action = invocation.invocation.url
-      ? diagnosticKind(invocation.invocation.url) === "internal" ? "internal-route" : "external-open"
-      : "show";
-    diagnostics.record("second_instance", { action });
-    handleInvocation(args, false);
+    const { url } = result.invocation;
+    diagnostics.record("second_instance", { action: url ? "internal-route" : "show" });
+    if (url) void routeUrl(url);
+    showWindow();
   });
 
   app.on("child-process-gone", (_event, details) => {
@@ -230,10 +208,18 @@ if (!initialValidation.ok) {
       },
     });
 
-    mainWindow.webContents.on("did-finish-load", () => {
+    // Not did-finish-load: loadURL rejects hash navigations until loading stops.
+    mainWindow.webContents.on("did-stop-loading", () => {
       rendererReady = true;
-      const next = pendingUrls.shift();
+      const next = pendingUrl;
+      pendingUrl = null;
       if (next) void routeUrl(next);
+    });
+    mainWindow.webContents.on("will-prevent-unload", () => {
+      // The page vetoed the quit, so the app keeps running with close-to-tray.
+      if (!quitting) return;
+      quitting = false;
+      stopRecorded = false;
     });
     mainWindow.webContents.on("did-fail-load", (_event, errorCode, _errorDescription, validatedURL, isMainFrame) => {
       if (!isMainFrame) return;
@@ -272,9 +258,11 @@ if (!initialValidation.ok) {
       showWindow();
     });
 
+    // A link from a second launch may already be pending and is newer than ours.
+    const { mode, url } = initialValidation.invocation;
+    if (url && !pendingUrl) pendingUrl = url;
     await loadMainUrl(MISSIVE_URL);
-    handleInvocation(initialArgs, true);
-    if (showRequested) showWindow();
+    if (mode !== "hidden" || showRequested) showWindow();
   }).catch(() => {
     diagnostics.record("main_failure", { source: "startup" });
     diagnostics.record("app_stop", { reason: "startup-failure" });
