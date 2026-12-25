@@ -1,4 +1,8 @@
+import path from "node:path";
+
 const MISSIVE_ORIGIN = "https://mail.missiveapp.com";
+const MAX_FILENAME_BYTES = 200;
+const MAX_EXTENSION_BYTES = 32;
 
 export function isTrustedDownloadSource(raw: string): boolean {
   try {
@@ -34,6 +38,17 @@ export function shouldAllowDownload(
   );
 }
 
+function limitBytes(value: string, maximum: number): string {
+  let limited = "";
+  let bytes = 0;
+  for (const character of value) {
+    bytes += Buffer.byteLength(character);
+    if (bytes > maximum) break;
+    limited += character;
+  }
+  return limited;
+}
+
 export function sanitizeSuggestedFilename(value: string): string {
   const basename = value
     .replaceAll("\\", "/")
@@ -43,15 +58,12 @@ export function sanitizeSuggestedFilename(value: string): string {
     .trim();
 
   if (!basename || basename === "." || basename === "..") return "download";
+  if (Buffer.byteLength(basename) <= MAX_FILENAME_BYTES) return basename;
 
-  let limited = "";
-  let bytes = 0;
-  for (const character of basename) {
-    const characterBytes = Buffer.byteLength(character);
-    if (bytes + characterBytes > 200) break;
-    limited += character;
-    bytes += characterBytes;
-  }
-  return limited || "download";
+  const extension = path.extname(basename);
+  const extensionBytes = Buffer.byteLength(extension);
+  if (extensionBytes > MAX_EXTENSION_BYTES) return limitBytes(basename, MAX_FILENAME_BYTES);
+  const stem = basename.slice(0, basename.length - extension.length);
+  return limitBytes(stem, MAX_FILENAME_BYTES - extensionBytes) + extension;
 }
 import { classifyUrl } from "./url-policy.js";

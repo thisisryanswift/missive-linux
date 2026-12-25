@@ -67,4 +67,10 @@ describe("sanitizeSuggestedFilename", () => {
   it("limits filenames to a safe UTF-8 byte length", () => {
     expect(Buffer.byteLength(sanitizeSuggestedFilename("é".repeat(200)))).toBeLessThanOrEqual(200);
   });
+
+  it("keeps the extension when shortening a long filename", () => {
+    const shortened = sanitizeSuggestedFilename(`${"é".repeat(200)}.pdf`);
+    expect(shortened).toBe(`${"é".repeat(98)}.pdf`);
+    expect(Buffer.byteLength(sanitizeSuggestedFilename(`a.${"b".repeat(300)}`))).toBe(200);
+  });
 });
