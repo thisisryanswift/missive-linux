@@ -52,17 +52,18 @@
   "devDependencies": {
     "@electron/asar": "4.2.0",
     "@types/node": "26.1.1",
-    "electron": "43.1.0",
+    "electron": "43.10.1",
     "electron-builder": "26.15.3",
     "typescript": "7.0.2",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   },
   "dependencies": {
     "electron-log": "5.4.4"
   },
   "overrides": {
-    "fast-uri": "3.1.5",
-    "js-yaml": "4.3.1"
+    "fast-uri": "3.1.9",
+    "js-yaml": "4.3.3",
+    "tar": "8.1.9"
   },
   "build": {
     "appId": "io.github.thisisryanswift.missive-linux",
