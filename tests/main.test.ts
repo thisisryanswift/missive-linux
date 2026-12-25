@@ -12,6 +12,9 @@ const state = vi.hoisted(() => ({
   window: undefined as any,
 }));
 
+// The real module loads the electron package, which downloads its binary on first use.
+vi.mock("electron-log/main", () => ({ default: {} }));
+
 vi.mock("../src/diagnostics.js", async (importOriginal) => ({
   ...await importOriginal<typeof import("../src/diagnostics.js")>(),
   initializeDiagnostics: () => ({

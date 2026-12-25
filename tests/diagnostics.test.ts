@@ -8,6 +8,9 @@ import {
   normalizeRendererReason,
 } from "../src/diagnostics.js";
 
+// The real module loads the electron package, which downloads its binary on first use.
+vi.mock("electron-log/main", () => ({ default: {} }));
+
 function fakeBackend() {
   const messages: string[] = [];
   type Message = { data: unknown[] };
