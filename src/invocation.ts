@@ -9,9 +9,11 @@ export type InvocationResult =
   | { ok: true; invocation: Invocation }
   | { ok: false; error: string };
 
+// Electron adds these to the arguments it forwards to the running instance.
 const ELECTRON_RUNTIME_ARGS = new Set([
   "--allow-file-access-from-files",
   "--ozone-platform=wayland",
+  "--ozone-platform=x11",
 ]);
 
 export function filterElectronRuntimeArgs(args: readonly string[]): string[] {
