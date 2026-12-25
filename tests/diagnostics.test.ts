@@ -10,18 +10,18 @@ import {
 
 function fakeBackend() {
   const messages: string[] = [];
-  const transport = Object.assign(() => {}, { level: "info" as string | false });
-  const consoleTransport = Object.assign(() => {}, {
-    level: "info" as string | false,
-    writeFn: () => {},
+  type Message = { data: unknown[] };
+  const transport = () => Object.assign((_message: Message) => {}, { level: "info" as string | false });
+  const consoleTransport = Object.assign(transport(), {
+    writeFn: (_message: Message) => {},
   });
   const backend = {
     processInternalErrorFn: (_error: unknown) => {},
     transports: {
       console: consoleTransport,
-      file: Object.assign(() => {}, transport),
-      ipc: Object.assign(() => {}, transport),
-      remote: Object.assign(() => {}, transport),
+      file: transport(),
+      ipc: transport(),
+      remote: transport(),
     },
     info: (_message: string) => {},
   };

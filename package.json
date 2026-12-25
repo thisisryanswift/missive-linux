@@ -45,7 +45,7 @@
     "rpm:verify": "node scripts/verify-rpm.mjs",
     "start": "umask 022 && npm run build && electron .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --project tsconfig.check.json",
     "package:dir": "umask 022 && npm run build && electron-builder --dir --linux --x64 && npm run package:verify",
     "package:rpm": "umask 022 && npm run build && electron-builder --linux rpm --x64 --publish never"
   },
