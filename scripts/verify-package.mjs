@@ -23,6 +23,7 @@ const required = [
   "/dist/navigation-handlers.js",
   "/dist/permission-policy.js",
   "/dist/url-policy.js",
+  "/dist/window-controller.js",
   "/node_modules",
   "/node_modules/electron-log",
   "/package.json",

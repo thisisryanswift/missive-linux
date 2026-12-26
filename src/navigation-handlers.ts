@@ -20,15 +20,11 @@ type NavigationDependencies = {
   now?: () => number;
 };
 
-function diagnosticKind(action: ReturnType<typeof classifyUrl>["action"]): NavigationDiagnosticKind {
-  switch (action) {
-    case "missive-internal":
-    case "ordinary-external":
-    case "attachment-external":
-      return action === "missive-internal" ? "internal" : action;
-    default:
-      return "denied";
-  }
+/** Reduces a URL to the category that is safe to log. */
+export function navigationKind(raw: string): NavigationDiagnosticKind {
+  const { action } = classifyUrl(raw);
+  if (action === "missive-internal") return "internal";
+  return action === "deny" ? "denied" : action;
 }
 
 export function configureNavigationHandlers(
@@ -56,28 +52,24 @@ export function configureNavigationHandlers(
   webContents.on("will-frame-navigate", (event) => {
     if (event.isMainFrame || classifyUrl(event.url).action === "missive-internal") return;
     event.preventDefault();
-    dependencies.recordNavigation(diagnosticKind(classifyUrl(event.url).action), "blocked");
+    dependencies.recordNavigation(navigationKind(event.url), "blocked");
   });
 
   webContents.on("will-navigate", (event) => {
-    const decision = classifyUrl(event.url);
-    if (decision.action === "missive-internal") return;
-
+    if (classifyUrl(event.url).action === "missive-internal") return;
     event.preventDefault();
-    dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
+    dependencies.recordNavigation(navigationKind(event.url), "blocked");
   });
 
   webContents.on("will-redirect", (event) => {
-    const decision = classifyUrl(event.url);
-    if (decision.action === "missive-internal") return;
+    if (classifyUrl(event.url).action === "missive-internal") return;
     event.preventDefault();
-    dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
+    dependencies.recordNavigation(navigationKind(event.url), "blocked");
   });
 
   webContents.on("did-navigate", (_event, url) => {
-    const decision = classifyUrl(url);
-    if (decision.action === "missive-internal") return;
-    dependencies.recordNavigation(diagnosticKind(decision.action), "failed");
+    if (classifyUrl(url).action === "missive-internal") return;
+    dependencies.recordNavigation(navigationKind(url), "failed");
     dependencies.recover();
   });
 
@@ -92,7 +84,7 @@ export function configureNavigationHandlers(
     ) {
       dependencies.openExternal(decision.url);
     } else {
-      dependencies.recordNavigation(diagnosticKind(decision.action), "blocked");
+      dependencies.recordNavigation(navigationKind(url), "blocked");
     }
     return { action: "deny" };
   });
