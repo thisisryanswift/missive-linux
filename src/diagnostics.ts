@@ -1,8 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import electronLog from "electron-log/main";
+import { openLogFiles } from "./log-files.js";
 
-const MAX_LOG_SIZE = 1_048_576;
 const SAFE_VERSION = /^[A-Za-z0-9._+-]{1,64}$/;
 const RENDERER_REASONS = [
   "clean-exit",
@@ -196,8 +194,6 @@ export function normalizeChildProcessType(type: string): ChildProcessType {
 }
 
 export function initializeDiagnostics(logsDirectory: string, backend: LogBackend = electronLog as unknown as LogBackend): Diagnostics {
-  const mainLog = path.join(logsDirectory, "main.log");
-  const oldLog = path.join(logsDirectory, "main.old.log");
   let disabled = false;
 
   try {
@@ -212,34 +208,11 @@ export function initializeDiagnostics(logsDirectory: string, backend: LogBackend
       disabled = true;
     };
 
-    fs.mkdirSync(logsDirectory, { mode: 0o700, recursive: true });
-    fs.chmodSync(logsDirectory, 0o700);
-    for (const filename of fs.readdirSync(logsDirectory)) {
-      if (/^main(?:\.log\.\d+|\.\d+\.log|\.old\.old\.log)$/.test(filename)) {
-        fs.rmSync(path.join(logsDirectory, filename), { force: true });
-      }
-    }
-    for (const filename of [mainLog, oldLog]) {
-      const stats = fs.lstatSync(filename, { throwIfNoEntry: false });
-      if (!stats) continue;
-      if (!stats.isFile()) throw new Error("Diagnostic path is not a regular file");
-      if (stats.size > MAX_LOG_SIZE) fs.truncateSync(filename, MAX_LOG_SIZE);
-      fs.chmodSync(filename, 0o600);
-    }
-
+    const appendLine = openLogFiles(logsDirectory);
     const secureFile = ((message: LogMessage) => {
       const line = message.data[0];
       if (typeof line !== "string") throw new Error("Invalid diagnostic record");
-      const encoded = Buffer.from(`${line}\n`, "utf8");
-      if (encoded.byteLength > MAX_LOG_SIZE) throw new Error("Diagnostic record exceeds log size");
-      const currentSize = fs.existsSync(mainLog) ? fs.statSync(mainLog).size : 0;
-      if (currentSize + encoded.byteLength > MAX_LOG_SIZE) {
-        fs.rmSync(oldLog, { force: true });
-        fs.renameSync(mainLog, oldLog);
-        fs.chmodSync(oldLog, 0o600);
-      }
-      fs.appendFileSync(mainLog, encoded, { flag: "a", mode: 0o600 });
-      fs.chmodSync(mainLog, 0o600);
+      appendLine(line);
     }) as LogTransport;
     secureFile.level = "info";
     backend.transports.secureFile = secureFile;

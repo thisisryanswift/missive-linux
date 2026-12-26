@@ -242,6 +242,7 @@ try {
     "/dist/download-policy.js",
     "/dist/invocation.js",
     "/dist/launch-policy.js",
+    "/dist/log-files.js",
     "/dist/main.js",
     "/dist/navigation-handlers.js",
     "/dist/permission-policy.js",

@@ -211,6 +211,74 @@ describe("initializeDiagnostics", () => {
     }
   });
 
+  it("refuses a symlinked log directory or parent directory", () => {
+    for (const linked of ["logs", "."]) {
+      const { backend, messages } = fakeBackend();
+      const root = temporaryDirectory();
+      const target = path.join(root, "target");
+      const profile = path.join(root, "profile");
+      fs.mkdirSync(path.join(target, "logs"), { recursive: true });
+      fs.chmodSync(target, 0o755);
+      fs.chmodSync(path.join(target, "logs"), 0o755);
+      if (linked === ".") {
+        fs.symlinkSync(target, profile);
+      } else {
+        fs.mkdirSync(profile);
+        fs.symlinkSync(path.join(target, "logs"), path.join(profile, "logs"));
+      }
+
+      initializeDiagnostics(path.join(profile, "logs"), backend).record("window", { action: "show" });
+
+      expect(messages).toEqual([]);
+      expect(fs.readdirSync(path.join(target, "logs"))).toEqual([]);
+      expect(fs.statSync(path.join(target, "logs")).mode & 0o777).toBe(0o755);
+    }
+  });
+
+  it("allows symlinks above the application directory", () => {
+    const { backend } = fakeBackend();
+    const root = temporaryDirectory();
+    fs.mkdirSync(path.join(root, "real"));
+    fs.symlinkSync(path.join(root, "real"), path.join(root, "home"));
+
+    initializeDiagnostics(path.join(root, "home", "profile", "logs"), backend).record("window", { action: "show" });
+
+    expect(fs.readFileSync(path.join(root, "real", "profile", "logs", "main.log"), "utf8")).toContain('"action":"show"');
+  });
+
+  it("does not follow a log file replaced by a symlink after initialization", () => {
+    const { backend } = fakeBackend();
+    const root = temporaryDirectory();
+    const logs = path.join(root, "logs");
+    const target = path.join(root, "target");
+    fs.writeFileSync(target, "untouched", { mode: 0o644 });
+    fs.chmodSync(target, 0o644);
+    const diagnostics = initializeDiagnostics(logs, backend);
+    diagnostics.record("window", { action: "show" });
+
+    fs.rmSync(path.join(logs, "main.log"));
+    fs.symlinkSync(target, path.join(logs, "main.log"));
+    diagnostics.record("window", { action: "hide" });
+
+    expect(fs.readFileSync(target, "utf8")).toBe("untouched");
+    expect(fs.statSync(target).mode & 0o777).toBe(0o644);
+  });
+
+  it("does not follow a log directory replaced by a symlink after initialization", () => {
+    const { backend } = fakeBackend();
+    const root = temporaryDirectory();
+    const logs = path.join(root, "logs");
+    const target = path.join(root, "target");
+    fs.mkdirSync(target);
+    const diagnostics = initializeDiagnostics(logs, backend);
+
+    fs.renameSync(logs, path.join(root, "moved"));
+    fs.symlinkSync(target, logs);
+    diagnostics.record("window", { action: "show" });
+
+    expect(fs.readdirSync(target)).toEqual([]);
+  });
+
   it("disables subsequent writes after a backend failure", () => {
     const { backend, messages } = fakeBackend();
     let calls = 0;
