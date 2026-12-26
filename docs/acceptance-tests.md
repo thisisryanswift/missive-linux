@@ -11,6 +11,7 @@ The current implementation has been tested on Fedora 44, KDE Plasma, Wayland, an
 - [x] Sandboxed package-directory build without `--no-sandbox`
 - [x] Desktop-entry validation
 - [x] RPM metadata, file inventory, permissions, scriptlet, desktop-entry, and icon validation
+- [x] Unit tests for each package and RPM check, including rejection cases
 - [x] Typed diagnostic schema, privacy canaries, rotation limits, permissions, and non-fatal failure behavior
 
 ## Runtime
