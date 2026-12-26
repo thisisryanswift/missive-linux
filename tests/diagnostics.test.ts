@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DIAGNOSTIC_EVENTS,
   initializeDiagnostics,
   normalizeChildProcessType,
   normalizeRendererReason,
@@ -122,6 +123,62 @@ describe("initializeDiagnostics", () => {
       source: "unknown",
     });
     expect(messages.join("\n")).not.toContain("canary");
+  });
+
+  it("never logs arbitrary text through any field of any event", () => {
+    const { backend, messages } = fakeBackend();
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+    const record = diagnostics.record as (event: string, fields: unknown) => void;
+    const canaries = ["https://canary.example/?q=1", "canary subject", { toString: () => "canary" }, ["canary"]];
+
+    for (const [event, schema] of Object.entries(DIAGNOSTIC_EVENTS)) {
+      const valid = Object.fromEntries(Object.entries(schema).map(([name, field]) => (
+        [name, [1, true, "unknown"].find((value) => field.sanitize(value) === value)]
+      )));
+      messages.length = 0;
+      record(event, valid);
+      expect(messages, event).toHaveLength(1);
+
+      for (const name of Object.keys(schema)) {
+        for (const canary of canaries) record(event, { ...valid, [name]: canary });
+      }
+      record(event, { ...valid, extra: "canary" });
+      expect(messages.join("\n"), event).not.toContain("canary");
+    }
+  });
+
+  it("requires every required field and drops invalid optional ones", () => {
+    const { backend, messages } = fakeBackend();
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), backend);
+    const record = diagnostics.record as (event: string, fields: unknown) => void;
+
+    record("navigation", { kind: "internal" });
+    record("launch", { mode: "hidden", packaged: "yes" });
+    record("load_failure", { error_code: 1.5, kind: "internal" });
+    record("constructor", {});
+    record("window", null);
+    expect(messages).toEqual([]);
+
+    record("renderer_status", { status: "responsive" });
+    record("renderer_status", { status: "gone", reason: "canary", exit_code: "canary" });
+    expect(messages.map((message) => {
+      const { timestamp: _timestamp, ...fields } = JSON.parse(message) as Record<string, unknown>;
+      return fields;
+    })).toEqual([
+      { event: "renderer_status", status: "responsive" },
+      { event: "renderer_status", status: "gone", reason: "unknown" },
+    ]);
+  });
+
+  it("derives event types from the schema", () => {
+    const diagnostics = initializeDiagnostics(path.join(temporaryDirectory(), "logs"), fakeBackend().backend);
+    diagnostics.record("renderer_status", { status: "gone" });
+    // @ts-expect-error unlisted value
+    diagnostics.record("window", { action: "explode" });
+    // @ts-expect-error missing required field
+    diagnostics.record("navigation", { kind: "internal" });
+    // @ts-expect-error unlisted field
+    diagnostics.record("window", { action: "show", title: "text" });
   });
 
   it("maps undocumented process values to unknown", () => {

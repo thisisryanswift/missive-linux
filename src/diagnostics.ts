@@ -2,7 +2,33 @@ import electronLog from "electron-log/main";
 import { openLogFiles } from "./log-files.js";
 
 const SAFE_VERSION = /^[A-Za-z0-9._+-]{1,64}$/;
-const RENDERER_REASONS = [
+
+/** Returns the value to log, or undefined when nothing about it is safe to log. */
+type Field<T> = { sanitize: (value: unknown) => T | undefined };
+type OptionalField<T> = Field<T> & { optional: true };
+
+// These are the only kinds of field that exist. None passes arbitrary text
+// through, so an event cannot be defined in a way that logs private content.
+const version: Field<string> = {
+  sanitize: (value) => typeof value === "string" && SAFE_VERSION.test(value) ? value : "unknown",
+};
+const integer: Field<number> = {
+  sanitize: (value) => typeof value === "number" && Number.isSafeInteger(value) ? value : undefined,
+};
+const boolean: Field<boolean> = {
+  sanitize: (value) => typeof value === "boolean" ? value : undefined,
+};
+
+function oneOf<const T extends string>(...values: T[]): { sanitize: (value: unknown) => T | "unknown" } {
+  return { sanitize: (value) => values.find((candidate) => candidate === value) ?? "unknown" };
+}
+
+function optional<T>(field: Field<T>): OptionalField<T> {
+  return { ...field, optional: true };
+}
+
+const navigationCategory = oneOf("internal", "ordinary-external", "attachment-external", "denied");
+const processGoneReason = oneOf(
   "clean-exit",
   "abnormal-exit",
   "killed",
@@ -11,59 +37,57 @@ const RENDERER_REASONS = [
   "launch-failed",
   "integrity-failure",
   "memory-eviction",
-] as const;
-const CHILD_PROCESS_TYPES = [
+);
+const childProcessType = oneOf(
   "utility",
   "zygote",
   "sandbox-helper",
   "gpu",
   "pepper-plugin",
   "pepper-plugin-broker",
-] as const;
+);
 
-type RendererReason = typeof RENDERER_REASONS[number] | "unknown";
-type ChildProcessType = typeof CHILD_PROCESS_TYPES[number] | "unknown";
-
-type DiagnosticEvents = {
+/** Every event that can be logged. Types and runtime sanitizing both derive from this. */
+export const DIAGNOSTIC_EVENTS = {
   app_start: {
-    app_version: string;
-    electron_version: string;
-    chromium_version: string;
-    platform: "linux" | "unknown";
-    kernel: string;
-    architecture: "x64" | "arm64" | "unknown";
-  };
-  app_stop: { reason: "quit" | "startup-failure" | "unknown" };
-  launch: { mode: "visible" | "hidden"; packaged: boolean };
-  second_instance: {
-    action: "show" | "internal-route" | "external-open" | "rejected" | "unknown";
-  };
-  window: { action: "show" | "hide" | "tray-activate" | "close-request" | "unknown" };
+    app_version: version,
+    electron_version: version,
+    chromium_version: version,
+    platform: oneOf("linux"),
+    kernel: version,
+    architecture: oneOf("x64", "arm64"),
+  },
+  app_stop: { reason: oneOf("quit", "startup-failure") },
+  launch: { mode: oneOf("visible", "hidden"), packaged: boolean },
+  second_instance: { action: oneOf("show", "internal-route", "external-open", "rejected") },
+  window: { action: oneOf("show", "hide", "tray-activate", "close-request") },
   navigation: {
-    kind: "internal" | "ordinary-external" | "attachment-external" | "denied" | "unknown";
-    outcome: "routed" | "opened" | "blocked" | "failed" | "unknown";
-  };
-  load_failure: {
-    error_code: number;
-    kind: "internal" | "ordinary-external" | "attachment-external" | "denied" | "unknown";
-  };
+    kind: navigationCategory,
+    outcome: oneOf("routed", "opened", "blocked", "failed"),
+  },
+  load_failure: { error_code: integer, kind: navigationCategory },
   renderer_status: {
-    status: "unresponsive" | "responsive" | "gone";
-    reason?: RendererReason;
-    exit_code?: number;
-  };
+    status: oneOf("unresponsive", "responsive", "gone"),
+    reason: optional(processGoneReason),
+    exit_code: optional(integer),
+  },
   child_process_gone: {
-    type: ChildProcessType;
-    reason: RendererReason;
-    exit_code?: number;
-  };
-  download: {
-    outcome: "allowed" | "rejected" | "cancelled" | "interrupted" | "completed" | "unknown";
-  };
+    type: childProcessType,
+    reason: processGoneReason,
+    exit_code: optional(integer),
+  },
+  download: { outcome: oneOf("allowed", "rejected", "cancelled", "interrupted", "completed") },
   main_failure: {
-    source: "startup" | "external-open" | "uncaught-exception-monitor" | "unhandled-rejection" | "unknown";
-  };
-};
+    source: oneOf("startup", "external-open", "uncaught-exception-monitor", "unhandled-rejection"),
+  },
+} satisfies Record<string, Record<string, Field<unknown> | OptionalField<unknown>>>;
+
+type FieldValue<F> = F extends { sanitize: (value: unknown) => infer T } ? Exclude<T, undefined> : never;
+type OptionalNames<S> = { [K in keyof S]: S[K] extends { optional: true } ? K : never }[keyof S];
+type EventFields<S> =
+  & { [K in Exclude<keyof S, OptionalNames<S>>]: FieldValue<S[K]> }
+  & { [K in OptionalNames<S>]?: FieldValue<S[K]> };
+type DiagnosticEvents = { [E in keyof typeof DIAGNOSTIC_EVENTS]: EventFields<typeof DIAGNOSTIC_EVENTS[E]> };
 
 export type DiagnosticEventName = keyof DiagnosticEvents;
 export type NavigationDiagnosticKind = DiagnosticEvents["navigation"]["kind"];
@@ -89,108 +113,28 @@ type LogBackend = {
 
 const NOOP_DIAGNOSTICS: Diagnostics = { record: () => {} };
 
-function safeVersion(value: unknown): string {
-  return typeof value === "string" && SAFE_VERSION.test(value) ? value : "unknown";
-}
-
-function safeInteger(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
-}
-
-function enumValue<T extends string>(value: unknown, values: readonly T[]): T | "unknown" {
-  return typeof value === "string" && values.includes(value as T) ? value as T : "unknown";
-}
-
-function exactFields(value: unknown, names: readonly string[]): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const keys = Object.keys(value);
-  return keys.length === names.length && keys.every((key) => names.includes(key));
-}
-
-function optionalFields(value: unknown, required: readonly string[], optional: readonly string[]): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const keys = Object.keys(value);
-  return required.every((key) => keys.includes(key))
-    && keys.every((key) => required.includes(key) || optional.includes(key));
-}
-
 function sanitizeEvent(event: string, value: unknown): Record<string, unknown> | null {
-  switch (event) {
-    case "app_start":
-      if (!exactFields(value, ["app_version", "electron_version", "chromium_version", "platform", "kernel", "architecture"])) return null;
-      return {
-        app_version: safeVersion(value.app_version),
-        electron_version: safeVersion(value.electron_version),
-        chromium_version: safeVersion(value.chromium_version),
-        platform: enumValue(value.platform, ["linux"]),
-        kernel: safeVersion(value.kernel),
-        architecture: enumValue(value.architecture, ["x64", "arm64"]),
-      };
-    case "app_stop":
-      if (!exactFields(value, ["reason"])) return null;
-      return { reason: enumValue(value.reason, ["quit", "startup-failure"]) };
-    case "launch":
-      if (!exactFields(value, ["mode", "packaged"]) || typeof value.packaged !== "boolean") return null;
-      return { mode: enumValue(value.mode, ["visible", "hidden"]), packaged: value.packaged };
-    case "second_instance":
-      if (!exactFields(value, ["action"])) return null;
-      return { action: enumValue(value.action, ["show", "internal-route", "external-open", "rejected"]) };
-    case "window":
-      if (!exactFields(value, ["action"])) return null;
-      return { action: enumValue(value.action, ["show", "hide", "tray-activate", "close-request"]) };
-    case "navigation":
-      if (!exactFields(value, ["kind", "outcome"])) return null;
-      return {
-        kind: enumValue(value.kind, ["internal", "ordinary-external", "attachment-external", "denied"]),
-        outcome: enumValue(value.outcome, ["routed", "opened", "blocked", "failed"]),
-      };
-    case "load_failure": {
-      if (!exactFields(value, ["error_code", "kind"])) return null;
-      const errorCode = safeInteger(value.error_code);
-      if (errorCode === undefined) return null;
-      return {
-        error_code: errorCode,
-        kind: enumValue(value.kind, ["internal", "ordinary-external", "attachment-external", "denied"]),
-      };
-    }
-    case "renderer_status": {
-      if (!optionalFields(value, ["status"], ["reason", "exit_code"])) return null;
-      const result: Record<string, unknown> = {
-        status: enumValue(value.status, ["unresponsive", "responsive", "gone"]),
-      };
-      if ("reason" in value) result.reason = enumValue(value.reason, RENDERER_REASONS);
-      const exitCode = safeInteger(value.exit_code);
-      if (exitCode !== undefined) result.exit_code = exitCode;
-      return result;
-    }
-    case "child_process_gone": {
-      if (!optionalFields(value, ["type", "reason"], ["exit_code"])) return null;
-      const result: Record<string, unknown> = {
-        type: enumValue(value.type, CHILD_PROCESS_TYPES),
-        reason: enumValue(value.reason, RENDERER_REASONS),
-      };
-      const exitCode = safeInteger(value.exit_code);
-      if (exitCode !== undefined) result.exit_code = exitCode;
-      return result;
-    }
-    case "download":
-      if (!exactFields(value, ["outcome"])) return null;
-      return { outcome: enumValue(value.outcome, ["allowed", "rejected", "cancelled", "interrupted", "completed"]) };
-    case "main_failure":
-      if (!exactFields(value, ["source"])) return null;
-      return { source: enumValue(value.source, ["startup", "external-open", "uncaught-exception-monitor", "unhandled-rejection"]) };
-    default:
-      return null;
+  if (!Object.hasOwn(DIAGNOSTIC_EVENTS, event)) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const schema: Record<string, Field<unknown> | OptionalField<unknown>> = DIAGNOSTIC_EVENTS[event as DiagnosticEventName];
+  if (Object.keys(value).some((name) => !Object.hasOwn(schema, name))) return null;
+
+  const result: Record<string, unknown> = {};
+  for (const [name, field] of Object.entries(schema)) {
+    const present = Object.hasOwn(value, name);
+    const safe = present ? field.sanitize((value as Record<string, unknown>)[name]) : undefined;
+    if (safe !== undefined) result[name] = safe;
+    else if (!("optional" in field)) return null;
   }
+  return result;
 }
 
-export function normalizeRendererReason(reason: string): RendererReason {
-  return enumValue(reason, RENDERER_REASONS);
+export function normalizeRendererReason(reason: string): FieldValue<typeof processGoneReason> {
+  return processGoneReason.sanitize(reason);
 }
 
-export function normalizeChildProcessType(type: string): ChildProcessType {
-  const normalized = type.toLowerCase().replaceAll(" ", "-");
-  return enumValue(normalized, CHILD_PROCESS_TYPES);
+export function normalizeChildProcessType(type: string): FieldValue<typeof childProcessType> {
+  return childProcessType.sanitize(type.toLowerCase().replaceAll(" ", "-"));
 }
 
 export function initializeDiagnostics(logsDirectory: string, backend: LogBackend = electronLog as unknown as LogBackend): Diagnostics {
