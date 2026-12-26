@@ -225,7 +225,21 @@ describe("closing and quitting", () => {
     state.window.webContents.emit("will-prevent-unload", {});
 
     expect(closeWindow().prevented).toBe(true);
+    expect(recorded("app_stop")).toEqual([]);
+
     state.app.emit("before-quit");
-    expect(recorded("app_stop")).toEqual([{ reason: "quit" }, { reason: "quit" }]);
+    expect(closeWindow().prevented).toBe(false);
+    state.app.emit("quit", {}, 0);
+    expect(recorded("app_stop")).toEqual([{ reason: "quit" }]);
+  });
+
+  it("records only the startup failure when startup exits the app", async () => {
+    state.app.exit.mockImplementationOnce(() => state.app.emit("quit", {}, 1));
+    state.app.whenReady = () => Promise.reject(new Error("no display"));
+    await launch();
+    state.app.whenReady = () => Promise.resolve();
+
+    expect(state.app.exit).toHaveBeenLastCalledWith(1);
+    expect(recorded("app_stop")).toEqual([{ reason: "startup-failure" }]);
   });
 });

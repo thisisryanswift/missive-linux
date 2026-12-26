@@ -219,7 +219,6 @@ if (!initialValidation.ok) {
       // The page vetoed the quit, so the app keeps running with close-to-tray.
       if (!quitting) return;
       quitting = false;
-      stopRecorded = false;
     });
     mainWindow.webContents.on("did-fail-load", (_event, errorCode, _errorDescription, validatedURL, isMainFrame) => {
       if (!isMainFrame) return;
@@ -265,8 +264,8 @@ if (!initialValidation.ok) {
     if (mode !== "hidden" || showRequested) showWindow();
   }).catch(() => {
     diagnostics.record("main_failure", { source: "startup" });
-    diagnostics.record("app_stop", { reason: "startup-failure" });
     stopRecorded = true;
+    diagnostics.record("app_stop", { reason: "startup-failure" });
     app.exit(1);
   });
 
@@ -276,9 +275,12 @@ if (!initialValidation.ok) {
 
   app.on("before-quit", () => {
     quitting = true;
-    if (!stopRecorded) {
-      diagnostics.record("app_stop", { reason: "quit" });
-      stopRecorded = true;
-    }
+  });
+
+  // Not before-quit: the page can still veto the quit at that point.
+  app.on("quit", () => {
+    if (stopRecorded) return;
+    stopRecorded = true;
+    diagnostics.record("app_stop", { reason: "quit" });
   });
 }
