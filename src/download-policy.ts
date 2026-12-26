@@ -1,27 +1,14 @@
 import path from "node:path";
+import { classifyUrl, isMissiveOrigin } from "./url-policy.js";
 
-const MISSIVE_ORIGIN = "https://mail.missiveapp.com";
 const MAX_FILENAME_BYTES = 200;
 const MAX_EXTENSION_BYTES = 32;
 
-export function isTrustedDownloadSource(raw: string): boolean {
-  try {
-    const url = new URL(raw);
-    return url.origin === MISSIVE_ORIGIN && url.username === "" && url.password === "";
-  } catch {
-    return false;
-  }
-}
-
 export function isAllowedDownloadUrl(raw: string): boolean {
-  try {
-    const url = new URL(raw);
-    if (url.protocol === "blob:") return url.origin === MISSIVE_ORIGIN;
-    const decision = classifyUrl(raw);
-    return decision.action === "missive-internal" || decision.action === "attachment-external";
-  } catch {
-    return false;
-  }
+  // The origin check covers blob: URLs, which classifyUrl denies as navigation.
+  if (isMissiveOrigin(raw)) return true;
+  const { action } = classifyUrl(raw);
+  return action === "missive-internal" || action === "attachment-external";
 }
 
 export function shouldAllowDownload(
@@ -32,7 +19,7 @@ export function shouldAllowDownload(
   return Boolean(
     sourceUrl
     && hasUserGesture
-    && isTrustedDownloadSource(sourceUrl)
+    && isMissiveOrigin(sourceUrl)
     && urlChain.length > 0
     && urlChain.every(isAllowedDownloadUrl),
   );
@@ -66,4 +53,3 @@ export function sanitizeSuggestedFilename(value: string): string {
   const stem = basename.slice(0, basename.length - extension.length);
   return limitBytes(stem, MAX_FILENAME_BYTES - extensionBytes) + extension;
 }
-import { classifyUrl } from "./url-policy.js";

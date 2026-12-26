@@ -1,5 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { classifyUrl } from "../src/url-policy.js";
+import { classifyUrl, isMissiveOrigin } from "../src/url-policy.js";
+
+describe("isMissiveOrigin", () => {
+  it("accepts only the exact credential-free Missive HTTPS origin", () => {
+    expect(isMissiveOrigin("https://mail.missiveapp.com")).toBe(true);
+    expect(isMissiveOrigin("https://mail.missiveapp.com/#inbox")).toBe(true);
+    expect(isMissiveOrigin("blob:https://mail.missiveapp.com/id")).toBe(true);
+    expect(isMissiveOrigin("http://mail.missiveapp.com/")).toBe(false);
+    expect(isMissiveOrigin("https://mail.missiveapp.com.evil.example/")).toBe(false);
+    expect(isMissiveOrigin("https://mail.missiveapp.com:444/")).toBe(false);
+    expect(isMissiveOrigin("https://user@mail.missiveapp.com/")).toBe(false);
+    expect(isMissiveOrigin("missive://mail.missiveapp.com/")).toBe(false);
+    expect(isMissiveOrigin("blob:https://evil.example/id")).toBe(false);
+    expect(isMissiveOrigin("")).toBe(false);
+    expect(isMissiveOrigin("not a URL")).toBe(false);
+  });
+
+  it("agrees with classifyUrl about web URLs", () => {
+    for (const url of [
+      "https://mail.missiveapp.com/a?b#c",
+      "https://MAIL.missiveapp.com:443/",
+      "https://mail.missiveapp.com./",
+      "http://mail.missiveapp.com/",
+      "https://attachments-1.missiveapp.com/",
+      "https://user@mail.missiveapp.com/",
+    ]) {
+      expect(isMissiveOrigin(url), url).toBe(classifyUrl(url).action === "missive-internal");
+    }
+  });
+});
 
 describe("classifyUrl", () => {
   it("converts valid Missive deep links", () => {

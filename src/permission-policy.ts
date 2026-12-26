@@ -1,20 +1,13 @@
-const MISSIVE_ORIGIN = "https://mail.missiveapp.com";
+import type { Session, WebContents } from "electron";
+import { isMissiveOrigin } from "./url-policy.js";
+
 const ALLOWED_PERMISSIONS = new Set([
   "clipboard-sanitized-write",
   "notifications",
 ]);
 
-export function isTrustedPermissionOrigin(raw: string): boolean {
-  try {
-    const url = new URL(raw);
-    return url.origin === MISSIVE_ORIGIN && url.username === "" && url.password === "";
-  } catch {
-    return false;
-  }
-}
-
 export function shouldAllowPermission(permission: string, requestingOrigin: string): boolean {
-  return ALLOWED_PERMISSIONS.has(permission) && isTrustedPermissionOrigin(requestingOrigin);
+  return ALLOWED_PERMISSIONS.has(permission) && isMissiveOrigin(requestingOrigin);
 }
 
 export function configurePermissionHandlers(session: Session, mainWebContents: WebContents): void {
@@ -32,4 +25,3 @@ export function configurePermissionHandlers(session: Session, mainWebContents: W
     );
   });
 }
-import type { Session, WebContents } from "electron";

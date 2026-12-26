@@ -2,20 +2,8 @@ import type { Session, WebContents } from "electron";
 import { describe, expect, it, vi } from "vitest";
 import {
   configurePermissionHandlers,
-  isTrustedPermissionOrigin,
   shouldAllowPermission,
 } from "../src/permission-policy.js";
-
-describe("isTrustedPermissionOrigin", () => {
-  it("accepts only the exact credential-free Missive origin", () => {
-    expect(isTrustedPermissionOrigin("https://mail.missiveapp.com/")).toBe(true);
-    expect(isTrustedPermissionOrigin("https://mail.missiveapp.com/#inbox")).toBe(true);
-    expect(isTrustedPermissionOrigin("http://mail.missiveapp.com/")).toBe(false);
-    expect(isTrustedPermissionOrigin("https://mail.missiveapp.com.evil.example/")).toBe(false);
-    expect(isTrustedPermissionOrigin("https://user@mail.missiveapp.com/")).toBe(false);
-    expect(isTrustedPermissionOrigin("not a URL")).toBe(false);
-  });
-});
 
 describe("configurePermissionHandlers", () => {
   it("installs matching deny-by-default check and request handlers", () => {

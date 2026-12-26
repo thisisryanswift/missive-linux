@@ -1,21 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   isAllowedDownloadUrl,
-  isTrustedDownloadSource,
   sanitizeSuggestedFilename,
   shouldAllowDownload,
 } from "../src/download-policy.js";
-
-describe("isTrustedDownloadSource", () => {
-  it("accepts only the exact Missive HTTPS origin", () => {
-    expect(isTrustedDownloadSource("https://mail.missiveapp.com/#inbox")).toBe(true);
-    expect(isTrustedDownloadSource("http://mail.missiveapp.com/")).toBe(false);
-    expect(isTrustedDownloadSource("https://mail.missiveapp.com.evil.example/")).toBe(false);
-    expect(isTrustedDownloadSource("https://mail.missiveapp.com:444/")).toBe(false);
-    expect(isTrustedDownloadSource("https://user@mail.missiveapp.com/")).toBe(false);
-    expect(isTrustedDownloadSource("not a URL")).toBe(false);
-  });
-});
 
 describe("isAllowedDownloadUrl", () => {
   it("allows exact Missive, attachment, and Missive blob URLs", () => {

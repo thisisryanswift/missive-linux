@@ -1,5 +1,8 @@
 const MISSIVE_HOST = "mail.missiveapp.com";
+const MISSIVE_ORIGIN = `https://${MISSIVE_HOST}`;
 const ATTACHMENT_HOST = /^attachments-[0-9]+\.missiveapp\.com$/;
+
+export const MISSIVE_URL = `${MISSIVE_ORIGIN}/`;
 
 export type UrlDecision =
   | { action: "missive-internal"; url: string }
@@ -9,6 +12,19 @@ export type UrlDecision =
 
 function hasUnsafeAuthority(url: URL): boolean {
   return url.username !== "" || url.password !== "" || url.port !== "";
+}
+
+/**
+ * Whether content at this URL runs as the exact Missive origin, which is what
+ * grants it permissions and downloads. Includes blob: URLs that Missive created.
+ */
+export function isMissiveOrigin(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    return url.origin === MISSIVE_ORIGIN && url.username === "" && url.password === "";
+  } catch {
+    return false;
+  }
 }
 
 export function classifyUrl(raw: string): UrlDecision {
@@ -23,7 +39,7 @@ export function classifyUrl(raw: string): UrlDecision {
     if (url.hostname.toLowerCase() !== MISSIVE_HOST || hasUnsafeAuthority(url)) {
       return { action: "deny", reason: "invalid Missive deep link" };
     }
-    const converted = `https://${MISSIVE_HOST}${url.pathname}${url.search}${url.hash}`;
+    const converted = `${MISSIVE_ORIGIN}${url.pathname}${url.search}${url.hash}`;
     return { action: "missive-internal", url: converted };
   }
 
@@ -35,7 +51,7 @@ export function classifyUrl(raw: string): UrlDecision {
     return { action: "deny", reason: "credentials or explicit ports are not allowed" };
   }
 
-  if (url.protocol === "https:" && url.hostname === MISSIVE_HOST) {
+  if (url.origin === MISSIVE_ORIGIN) {
     return { action: "missive-internal", url: url.toString() };
   }
 

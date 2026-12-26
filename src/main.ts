@@ -15,9 +15,8 @@ import { filterElectronRuntimeArgs } from "./invocation.js";
 import { parseLaunchInvocation } from "./launch-policy.js";
 import { configureNavigationHandlers, navigationKind } from "./navigation-handlers.js";
 import { configurePermissionHandlers } from "./permission-policy.js";
+import { MISSIVE_URL } from "./url-policy.js";
 import { WindowController } from "./window-controller.js";
-
-const MISSIVE_URL = "https://mail.missiveapp.com/";
 
 app.setName("Missive Desktop for Linux (Unofficial)");
 app.setDesktopName("missive-linux.desktop");
