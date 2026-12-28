@@ -7,6 +7,7 @@ export const REQUIRED_ASAR_ENTRIES = [
   "/assets/missive-linux.png",
   "/assets/missive-linux.svg",
   "/dist",
+  "/dist/context-menu.js",
   "/dist/diagnostics.js",
   "/dist/download-policy.js",
   "/dist/invocation.js",

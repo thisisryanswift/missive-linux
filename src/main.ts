@@ -1,6 +1,7 @@
 import os from "node:os";
 import path from "node:path";
-import { app, BrowserWindow, Menu, nativeImage, shell, Tray, type NativeImage } from "electron";
+import { app, BrowserWindow, clipboard, Menu, nativeImage, shell, Tray, type NativeImage } from "electron";
+import { configureContextMenu } from "./context-menu.js";
 import {
   initializeDiagnostics,
   normalizeChildProcessType,
@@ -175,6 +176,14 @@ if (!initialValidation.ok) {
       routeInternal: (url) => {
         void controller.route(url);
       },
+    });
+    configureContextMenu(window, {
+      buildMenu: (template) => Menu.buildFromTemplate(template),
+      openExternal: (url) => openExternalSafely(url, diagnostics),
+      routeInternal: (url) => {
+        void controller.route(url);
+      },
+      writeClipboard: (text) => clipboard.writeText(text),
     });
     configureDownloads(window, diagnostics);
     configurePermissionHandlers(window.webContents.session, window.webContents);

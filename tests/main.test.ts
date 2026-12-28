@@ -8,7 +8,11 @@ type Recorded = { event: string; fields: Record<string, unknown> };
 
 const state = vi.hoisted(() => ({
   app: undefined as any,
+  clipboard: { writeText: vi.fn() },
+  menuTemplates: [] as Array<any[]>,
+  popup: vi.fn(),
   records: [] as Array<{ event: string; fields: Record<string, unknown> }>,
+  shellOpenExternal: vi.fn(() => Promise.resolve()),
   window: undefined as any,
 }));
 
@@ -27,9 +31,12 @@ vi.mock("electron", async () => {
 
   class FakeWebContents extends Emitter {
     session = Object.assign(new Emitter(), {
+      addWordToSpellCheckerDictionary: () => true,
       setPermissionCheckHandler: () => {},
       setPermissionRequestHandler: () => {},
     });
+    copyImageAt(): void {}
+    replaceMisspelling(): void {}
     setWindowOpenHandler(): void {}
   }
 
@@ -76,9 +83,15 @@ vi.mock("electron", async () => {
   return {
     app: state.app,
     BrowserWindow: FakeWindow,
-    Menu: { buildFromTemplate: () => ({}) },
+    clipboard: state.clipboard,
+    Menu: {
+      buildFromTemplate: (template: any[]) => {
+        state.menuTemplates.push(template);
+        return { popup: state.popup };
+      },
+    },
     nativeImage: { createFromPath: () => ({ isEmpty: () => false, resize: () => ({}) }) },
-    shell: { openExternal: vi.fn(() => Promise.resolve()) },
+    shell: { openExternal: state.shellOpenExternal },
     Tray: FakeTray,
   };
 });
@@ -120,7 +133,11 @@ function recorded(event: string): Array<Recorded["fields"]> {
 beforeEach(() => {
   vi.resetModules();
   state.app?.removeAllListeners();
+  state.clipboard.writeText.mockClear();
+  state.menuTemplates.length = 0;
+  state.popup.mockClear();
   state.records.length = 0;
+  state.shellOpenExternal.mockClear();
   state.window = undefined;
 });
 
@@ -241,5 +258,50 @@ describe("closing and quitting", () => {
 
     expect(state.app.exit).toHaveBeenLastCalledWith(1);
     expect(recorded("app_stop")).toEqual([{ reason: "startup-failure" }]);
+  });
+});
+
+describe("context menu", () => {
+  it("opens and copies links through the main process context menu handler", async () => {
+    await launch();
+    await finishLoad();
+    state.menuTemplates.length = 0;
+
+    state.window.webContents.emit("context-menu", {}, {
+      x: 100,
+      y: 200,
+      linkURL: "https://example.com/article",
+      srcURL: "",
+      mediaType: "none",
+      hasImageContents: false,
+      isEditable: false,
+      selectionText: "",
+      misspelledWord: "",
+      dictionarySuggestions: [],
+      editFlags: {
+        canUndo: false,
+        canRedo: false,
+        canCut: false,
+        canCopy: false,
+        canPaste: false,
+        canDelete: false,
+        canSelectAll: false,
+        canEditRichly: false,
+      },
+    });
+
+    expect(state.popup).toHaveBeenCalledWith({ window: state.window });
+    const template = state.menuTemplates.at(-1);
+    expect(template?.map((item) => item.label)).toEqual([
+      "Open Link in Browser",
+      "Copy Link Address",
+    ]);
+
+    template?.[0]?.click();
+    template?.[1]?.click();
+    await flush();
+
+    expect(state.shellOpenExternal).toHaveBeenCalledWith("https://example.com/article");
+    expect(state.clipboard.writeText).toHaveBeenCalledWith("https://example.com/article");
   });
 });
